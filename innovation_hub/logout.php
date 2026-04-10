@@ -1,0 +1,10 @@
+<?php
+require_once 'includes/session.php';
+require_once 'includes/auth.php';
+
+$auth = new Auth();
+$auth->logout();
+
+header('Location: login.php');
+exit();
+?>

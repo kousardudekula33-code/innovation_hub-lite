@@ -1,0 +1,394 @@
+/**
+ * ============================================
+ * INNOVATION HUB LITE - MAIN JAVASCRIPT
+ * Version: 1.0.0
+ * ============================================
+ */
+
+// Wait for DOM to be fully loaded
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // ========== MOBILE NAVBAR TOGGLE ==========
+    const navbarToggle = document.getElementById('navbarToggle');
+    const navLinks = document.getElementById('navLinks');
+    
+    if (navbarToggle && navLinks) {
+        navbarToggle.addEventListener('click', function() {
+            navLinks.classList.toggle('active');
+            const icon = navbarToggle.querySelector('i');
+            if (navLinks.classList.contains('active')) {
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-times');
+            } else {
+                icon.classList.remove('fa-times');
+                icon.classList.add('fa-bars');
+            }
+        });
+    }
+    
+    // ========== DROPDOWN MENUS FOR MOBILE ==========
+    const dropdowns = document.querySelectorAll('.dropdown');
+    dropdowns.forEach(dropdown => {
+        const trigger = dropdown.querySelector('.dropdown-trigger');
+        if (trigger) {
+            trigger.addEventListener('click', (e) => {
+                if (window.innerWidth <= 768) {
+                    e.preventDefault();
+                    dropdown.classList.toggle('active');
+                }
+            });
+        }
+    });
+    
+    // ========== CLOSE MOBILE MENU ON RESIZE ==========
+    window.addEventListener('resize', function() {
+        if (window.innerWidth > 768) {
+            if (navLinks && navLinks.classList.contains('active')) {
+                navLinks.classList.remove('active');
+                const icon = navbarToggle.querySelector('i');
+                icon.classList.remove('fa-times');
+                icon.classList.add('fa-bars');
+            }
+            dropdowns.forEach(dropdown => {
+                dropdown.classList.remove('active');
+            });
+        }
+    });
+    
+    // ========== FORM VALIDATION ==========
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const requiredFields = form.querySelectorAll('[required]');
+            let isValid = true;
+            
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    field.classList.add('error');
+                    isValid = false;
+                    showToast('Please fill in all required fields', 'error');
+                } else {
+                    field.classList.remove('error');
+                }
+            });
+            
+            // Email validation
+            const emailFields = form.querySelectorAll('input[type="email"]');
+            emailFields.forEach(emailField => {
+                if (emailField.value && !isValidEmail(emailField.value)) {
+                    emailField.classList.add('error');
+                    isValid = false;
+                    showToast('Please enter a valid email address', 'error');
+                }
+            });
+            
+            // Password confirmation
+            const passwordField = form.querySelector('input[name="password"]');
+            const confirmField = form.querySelector('input[name="confirm_password"]');
+            if (passwordField && confirmField && passwordField.value !== confirmField.value) {
+                confirmField.classList.add('error');
+                isValid = false;
+                showToast('Passwords do not match', 'error');
+            }
+            
+            if (!isValid) {
+                e.preventDefault();
+            }
+        });
+        
+        // Remove error class on input
+        const inputs = form.querySelectorAll('input, select, textarea');
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                this.classList.remove('error');
+            });
+        });
+    });
+    
+    // ========== PASSWORD STRENGTH METER ==========
+    const passwordInput = document.querySelector('input[name="password"]');
+    if (passwordInput) {
+        const strengthBar = document.createElement('div');
+        strengthBar.className = 'password-strength';
+        strengthBar.innerHTML = `
+            <div class="strength-bar">
+                <div class="strength-fill"></div>
+            </div>
+            <span class="strength-text"></span>
+        `;
+        passwordInput.parentNode.appendChild(strengthBar);
+        
+        const strengthFill = strengthBar.querySelector('.strength-fill');
+        const strengthText = strengthBar.querySelector('.strength-text');
+        
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            const strength = checkPasswordStrength(password);
+            
+            const colors = ['#e74c3c', '#e67e22', '#f39c12', '#2ecc71', '#27ae60'];
+            const texts = ['Very Weak', 'Weak', 'Medium', 'Strong', 'Very Strong'];
+            
+            strengthFill.style.width = (strength / 5) * 100 + '%';
+            strengthFill.style.backgroundColor = colors[strength - 1] || '#e2e8f0';
+            strengthText.textContent = texts[strength - 1] || '';
+            strengthText.style.color = colors[strength - 1] || '#718096';
+        });
+    }
+    
+    // ========== PASSWORD STRENGTH FUNCTION ==========
+    function checkPasswordStrength(password) {
+        let strength = 0;
+        if (password.length >= 6) strength++;
+        if (password.length >= 8) strength++;
+        if (password.match(/[a-z]/) && password.match(/[A-Z]/)) strength++;
+        if (password.match(/\d/)) strength++;
+        if (password.match(/[^a-zA-Z\d]/)) strength++;
+        return strength;
+    }
+    
+    // ========== EMAIL VALIDATION ==========
+    function isValidEmail(email) {
+        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return regex.test(email);
+    }
+    
+    // ========== TOAST NOTIFICATION ==========
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.innerHTML = `
+            <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+            <span>${message}</span>
+        `;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+    
+    // ========== MODAL HANDLING ==========
+    const modals = document.querySelectorAll('.modal');
+    const modalTriggers = document.querySelectorAll('[data-modal]');
+    const modalCloses = document.querySelectorAll('.modal-close, .modal-cancel');
+    
+    modalTriggers.forEach(trigger => {
+        trigger.addEventListener('click', () => {
+            const modalId = trigger.getAttribute('data-modal');
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+        });
+    });
+    
+    modalCloses.forEach(close => {
+        close.addEventListener('click', () => {
+            modals.forEach(modal => {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        });
+    });
+    
+    modals.forEach(modal => {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    });
+    
+    // ========== LIKE BUTTON FUNCTIONALITY ==========
+    const likeButtons = document.querySelectorAll('.like-btn');
+    likeButtons.forEach(btn => {
+        btn.addEventListener('click', async function(e) {
+            e.preventDefault();
+            const ideaId = this.dataset.id;
+            
+            try {
+                const response = await fetch('ajax/like.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `idea_id=${ideaId}`
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    const likeCount = this.querySelector('.like-count');
+                    if (likeCount) {
+                        likeCount.textContent = data.likes;
+                    }
+                    showToast('Liked!', 'success');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        });
+    });
+    
+    // ========== SEARCH FUNCTIONALITY ==========
+    const searchInputs = document.querySelectorAll('.search-input');
+    searchInputs.forEach(input => {
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const query = this.value.trim();
+                if (query) {
+                    window.location.href = `search.php?q=${encodeURIComponent(query)}`;
+                }
+            }
+        });
+    });
+    
+    // ========== SCROLL TO TOP BUTTON ==========
+    const scrollTopBtn = document.createElement('button');
+    scrollTopBtn.innerHTML = '<i class="fas fa-arrow-up"></i>';
+    scrollTopBtn.className = 'scroll-top-btn';
+    scrollTopBtn.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        background: #3498db;
+        color: white;
+        border: none;
+        cursor: pointer;
+        display: none;
+        z-index: 999;
+        transition: all 0.3s;
+    `;
+    document.body.appendChild(scrollTopBtn);
+    
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 300) {
+            scrollTopBtn.style.display = 'block';
+        } else {
+            scrollTopBtn.style.display = 'none';
+        }
+    });
+    
+    scrollTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    
+    // ========== CONFIRM DELETE ==========
+    const deleteButtons = document.querySelectorAll('.delete-confirm');
+    deleteButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            if (!confirm('Are you sure you want to delete this item? This action cannot be undone.')) {
+                e.preventDefault();
+            }
+        });
+    });
+    
+    // ========== IMAGE PREVIEW FOR UPLOADS ==========
+    const avatarInput = document.getElementById('avatarInput');
+    const avatarPreview = document.getElementById('avatarPreview');
+    
+    if (avatarInput && avatarPreview) {
+        avatarInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    avatarPreview.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+    
+    // ========== CHARACTER COUNTER ==========
+    const textareas = document.querySelectorAll('textarea[maxlength]');
+    textareas.forEach(textarea => {
+        const maxLength = textarea.getAttribute('maxlength');
+        const counter = document.createElement('small');
+        counter.className = 'char-counter';
+        counter.style.cssText = 'display: block; text-align: right; color: #718096; font-size: 12px; margin-top: 5px;';
+        counter.textContent = `0 / ${maxLength}`;
+        textarea.parentNode.appendChild(counter);
+        
+        textarea.addEventListener('input', function() {
+            const length = this.value.length;
+            counter.textContent = `${length} / ${maxLength}`;
+            if (length > maxLength) {
+                counter.style.color = '#e74c3c';
+            } else {
+                counter.style.color = '#718096';
+            }
+        });
+    });
+    
+    // ========== TOOLTIPS ==========
+    const tooltips = document.querySelectorAll('[data-tooltip]');
+    tooltips.forEach(element => {
+        element.addEventListener('mouseenter', (e) => {
+            const tooltipText = element.getAttribute('data-tooltip');
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            tooltip.textContent = tooltipText;
+            tooltip.style.cssText = `
+                position: absolute;
+                background: #2c3e50;
+                color: white;
+                padding: 5px 10px;
+                border-radius: 6px;
+                font-size: 12px;
+                white-space: nowrap;
+                z-index: 1000;
+                pointer-events: none;
+            `;
+            document.body.appendChild(tooltip);
+            
+            const rect = element.getBoundingClientRect();
+            tooltip.style.top = rect.top - tooltip.offsetHeight - 5 + 'px';
+            tooltip.style.left = rect.left + (rect.width / 2) - (tooltip.offsetWidth / 2) + 'px';
+            
+            element.addEventListener('mouseleave', () => {
+                tooltip.remove();
+            });
+        });
+    });
+    
+    // ========== SMOOTH SCROLL FOR ANCHOR LINKS ==========
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            const href = this.getAttribute('href');
+            if (href !== '#' && href !== '' && href !== '#home') {
+                const target = document.querySelector(href);
+                if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            }
+        });
+    });
+    
+    // ========== ACTIVE NAVIGATION LINK ==========
+    const currentPath = window.location.pathname.split('/').pop() || 'index.php';
+    const navLinksItems = document.querySelectorAll('.nav-menu a');
+    
+    navLinksItems.forEach(link => {
+        const linkPath = link.getAttribute('href');
+        if (linkPath === currentPath) {
+            link.classList.add('active');
+        }
+    });
+    
+    // ========== LOGGER ==========
+    console.log('Innovation Hub Lite - JavaScript initialized successfully');
+});
+
+// ========== EXPORT FUNCTIONS FOR GLOBAL USE ==========
+window.showToast = showToast;
+window.isValidEmail = isValidEmail;
